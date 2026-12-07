@@ -1,0 +1,4 @@
+services:
+  verifier:
+    build: .
+    image: long-horizon-tasks:latest
