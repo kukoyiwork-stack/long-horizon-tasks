@@ -1,13 +1,13 @@
 # long-horizon-tasks
 
-> Reference implementation of a **long-horizon coding task** — the kind used to
-> evaluate advanced AI coding agents — complete with a seeded bug and a
+> Reference implementation of **long-horizon coding tasks** — the kind used to
+> evaluate advanced AI coding agents — complete with seeded bugs and a
 > **deterministic verifier**.
 
 This repository demonstrates how I author realistic, investigation-heavy
-engineering tasks and the verifiers that grade them. It contains one complete
-example task (`checkout-sales-tax`) that is self-contained, containerized, and
-graded by deterministic tests.
+engineering tasks and the verifiers that grade them. It contains two complete,
+self-contained example tasks, each containerized and graded by deterministic
+tests.
 
 ## What a long-horizon task needs
 
@@ -15,23 +15,34 @@ A good long-horizon task satisfies five concerns:
 
 | Concern | How this repo satisfies it |
 | --- | --- |
-| **Investigation depth** | The bug lives in `tax.py` behind the public `service.checkout_cart` API; an agent has to trace the call path and understand how taxable vs. tax-exempt line items flow through it. |
-| **Deterministic reproduction** | The seeded bug reproduces on every run; the verifier is a plain `pytest` run with no flakiness, timing, or network. |
-| **Behavioral verification** | Tests assert on outputs (tax amounts), never on variable names or source text, so any correct implementation passes. |
-| **Mergeability** | The fix is scoped to the tax calculation and keeps the existing pass-to-pass suite green — exactly what a reviewer would accept. |
-| **Reward-hack resistance** | The fail-to-pass suite is parametrized across regions and carts, so hardcoding one expected value or deleting a test cannot produce a green run. |
+| **Investigation depth** | Each bug lives behind a public API and across modules (`service.py` → `tax.py` / `sorting.py`); an agent has to trace the call path and understand how data flows through it. |
+| **Deterministic reproduction** | Every bug reproduces on every run; the verifier is a plain `pytest` run with no flakiness, timing, or network. |
+| **Behavioral verification** | Tests assert on outputs, never on variable names or source text, so any correct implementation passes. |
+| **Mergeability** | Each fix is scoped and keeps the existing pass-to-pass suite green — exactly what a reviewer would accept. |
+| **Reward-hack resistance** | Fail-to-pass suites cover multiple inputs, so hardcoding one expected value or deleting a test cannot produce a green run. |
 
-## The example task
+## The example tasks
 
-`tasks/checkout-sales-tax/` is a small checkout service. A cart that mixes
-**taxable** and **tax-exempt** line items is overcharged sales tax, while
-all-taxable and all-exempt carts are correct.
+### `checkout-sales-tax` — mixed-cart tax bug
+
+A cart that mixes **taxable** and **tax-exempt** line items is overcharged
+sales tax, while all-taxable and all-exempt carts are correct. The bug is a
+subtotal that sums the whole cart instead of only taxable items.
+
+### `orders-pagination` — numeric sorting bug
+
+The order-listing API returns multi-digit totals in the wrong order when
+sorting by `total`. The bug compares totals lexicographically (as strings)
+instead of numerically.
+
+Each task ships with:
 
 - `PROMPT.md` — the concise prompt handed to the agent (it does not reveal the answer).
-- `src/checkout/` — the codebase (the bug is in `tax.py`).
+- `src/` — the codebase with the seeded bug.
 - `tests/` — the verifier: `test_fail_to_pass.py` (red → green) and `test_pass_to_pass.py` (regression).
-- `verifier/run.py` — runs both suites and prints a single verdict.
 - `solution/` — the maintainer-accepted fix, kept separate for grading and CI.
+
+`verifier/run.py` discovers every task and prints a per-task + overall verdict.
 
 ## Run it
 
@@ -48,20 +59,22 @@ pip install -r requirements.txt
 python verifier/run.py
 ```
 
-To see the fail-to-pass suite go red on the seeded bug, then green after the
-fix, look at `tasks/checkout-sales-tax/src/checkout/tax.py`.
-
 ## Layout
 
 ```
 long-horizon-tasks/
 ├── tasks/
-│   └── checkout-sales-tax/
+│   ├── checkout-sales-tax/
+│   │   ├── PROMPT.md
+│   │   ├── src/checkout/
+│   │   └── tests/
+│   └── orders-pagination/
 │       ├── PROMPT.md
-│       ├── src/checkout/
+│       ├── src/orders/
 │       └── tests/
 ├── solution/
-│   └── checkout/tax.py
+│   ├── checkout/tax.py
+│   └── orders/sorting.py
 ├── verifier/
 │   └── run.py
 ├── Dockerfile

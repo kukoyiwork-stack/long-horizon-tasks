@@ -6,7 +6,7 @@ on:
 
 jobs:
   baseline:
-    # The seeded task's regression suite must be green out of the box.
+    # The seeded tasks' regression suites must be green out of the box.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,10 +14,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python -m pytest tasks/checkout-sales-tax/tests/test_pass_to_pass.py -q
+      - run: python -m pytest tasks/checkout-sales-tax/tests/test_pass_to_pass.py tasks/orders-pagination/tests/test_pass_to_pass.py -q
 
   solution:
-    # Applying the reference fix must turn the full verifier green.
+    # Applying the reference fixes must turn the full verifier green.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +26,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: cp solution/checkout/tax.py tasks/checkout-sales-tax/src/checkout/tax.py
+      - run: cp solution/orders/sorting.py tasks/orders-pagination/src/orders/sorting.py
       - run: python verifier/run.py
